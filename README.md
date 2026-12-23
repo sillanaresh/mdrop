@@ -1,81 +1,46 @@
 # MDrop
 
-Drop a file or paste a URL. Get clean Markdown.
+Drop a file, get clean Markdown. Live at <https://mdrop.nareshsilla.com>.
 
-MDrop is a product wrapper around Microsoft's open source MarkItDown engine. It gives people a web app for converting PDFs, Word docs, slides, spreadsheets, images, web pages, and YouTube links into Markdown without installing Python or creating an account.
+MDrop turns PDFs, Word files, slides, spreadsheets, CSV files, e-books, HTML, pictures and web pages into Markdown with its headings, lists, tables and links in place, ready for notes or a language model.
 
-Live app: <https://mdrop-conv.vercel.app/>
+**Files are converted in the browser and never uploaded.** The page's own security rules (`connect-src 'self'` in `apps/web/next.config.ts`) stop it from sending anything to another server.
 
-## Product
+## How it works
 
-MDrop is built for people who need source material converted into Markdown for:
+Everything is in `apps/web`, a Next.js app.
 
-- LLM prompts and agent context
-- Notes and personal knowledge bases
-- Documentation drafts
-- Search, indexing, and retrieval workflows
-- Copy/paste workflows where plain extracted text is too lossy
-
-The intended journey is:
-
-```text
-Upload file or paste URL -> Convert -> Review Markdown -> Copy or download
-```
-
-## Repository Structure
-
-| Path | Purpose |
+| Part | What it does |
 | --- | --- |
-| `apps/web` | Next.js web app deployed to Vercel |
-| `apps/api` | FastAPI conversion service deployed separately |
-| `vercel.json` | Vercel project configuration |
+| `lib/convert/pdf.ts` | Reads the places and sizes of the words with pdf.js, and works out columns, headings, paragraphs, lists and tables from them. Reads scanned pages as pictures. |
+| `lib/convert/docx.ts` | Word, through mammoth. |
+| `lib/convert/xlsx.ts`, `csv.ts` | Sheets, with dates, money and percentages as the sheet shows them. |
+| `lib/convert/pptx.ts` | Slides in order, with speaker notes and the numbers behind charts. |
+| `lib/convert/image.ts` | The words in a picture, with Tesseract. English only for now. |
+| `lib/convert/html.ts`, `epub.ts` | Web pages (only the article), saved pages, pasted text and e-books. |
+| `app/api/page/route.ts` | Fetches a public web page for the browser, which may not read other sites itself. It refuses private addresses. |
+| `components/` | The page: the sheet that turns into Markdown, the result, and the list of earlier conversions (kept on the device only). |
+| `scripts/vendor.mjs` | Copies the PDF and picture readers into `public/vendor`, so no other site is involved. Runs before `dev` and `build`. |
+| `scripts/samples.py` | Makes the sample files. The bakery in them is made up. |
 
-## Brand System
+Each converter is downloaded the first time a file needs it.
 
-MDrop uses a custom droplet-and-M mark across the product. The reusable React mark lives in `apps/web/components/brand-mark.tsx`; static favicon, Apple, manifest, and share assets live under `apps/web/app` and `apps/web/public/brand`.
+`apps/api` is the first version's server: a small FastAPI wrapper around Microsoft's MarkItDown. The site no longer uses it.
 
-## Local Development
-
-Create the backend environment:
-
-```bash
-cd apps/api
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
-```
-
-Run the web app:
+## Working on it
 
 ```bash
 cd apps/web
 npm install
-npm run dev
+npm run dev         # http://localhost:3000
+npm run lint
+npm run typecheck
+npm run test:e2e    # builds the site and tests it on port 3230
 ```
 
-Open <http://localhost:3000>. The default frontend API URL is `http://localhost:8000`; override it with `NEXT_PUBLIC_API_URL`.
+## What it can't do
 
-## Quality Bar
-
-MDrop should feel like a finished conversion workspace:
-
-- The first screen should make upload and URL conversion obvious.
-- The brand mark should appear consistently in the browser tab, app metadata, header, install surfaces, and shared links.
-- File limits and supported formats should be visible before conversion.
-- Loading should explain what is happening.
-- Success should make copy, download, preview, and source review easy.
-- Errors should explain the cause and the next action.
-- The app should be usable at mobile, tablet, and desktop widths.
-
-## Security
-
-MDrop accepts user-controlled files and URLs. The API validates file size, supported extensions, URL scheme, and blocks private/localhost/internal-network URL conversion before invoking MarkItDown.
-
-Keep privacy claims aligned with actual deployment behavior.
-
-## Upstream
-
-The conversion capability is powered by Microsoft MarkItDown:
-
-<https://github.com/microsoft/markitdown>
+- YouTube does not let other sites read its transcripts. Copy the transcript and paste it on the page.
+- Some sites refuse to be read by programs. Save the page as a PDF and drop that.
+- Pictures inside documents are left out, and the result says so.
+- Files with a password, and the old `.doc`, `.xls` and `.ppt` formats, have to be saved again first.
