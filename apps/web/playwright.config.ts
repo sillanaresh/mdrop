@@ -1,27 +1,17 @@
 import { defineConfig, devices } from "@playwright/test"
 
+const port = 3230
+
 export default defineConfig({
   testDir: "./tests",
   timeout: 30_000,
-  expect: { timeout: 8_000 },
+  expect: { timeout: 10_000 },
   fullyParallel: true,
-  use: {
-    baseURL: "http://127.0.0.1:3000",
-    trace: "on-first-retry",
-  },
+  use: { baseURL: `http://localhost:${port}`, trace: "on-first-retry" },
   projects: [
-    {
-      name: "desktop",
-      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
-    },
-    {
-      name: "mobile",
-      use: { ...devices["iPhone 13"], browserName: "chromium" },
-    },
+    { name: "laptop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
+    { name: "phone", use: { ...devices["iPhone 13"], browserName: "chromium" } },
   ],
-  webServer: {
-    command: "npm run dev -- --hostname 127.0.0.1 --port 3000",
-    url: "http://127.0.0.1:3000",
-    reuseExistingServer: true,
-  },
+  // The production build is tested, because only it has the security rules visitors get.
+  webServer: { command: `npm run build && npm start -- --port ${port}`, url: `http://localhost:${port}`, timeout: 120_000, reuseExistingServer: true },
 })

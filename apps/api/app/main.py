@@ -12,6 +12,7 @@ log = structlog.get_logger()
 DEFAULT_ALLOWED_ORIGINS = (
     "http://localhost:3000",
     "http://127.0.0.1:3000",
+    "https://mdrop.nareshsilla.com",
     "https://mdrop-conv.vercel.app",
     "https://mdrop.vercel.app",
 )
